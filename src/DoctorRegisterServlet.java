@@ -2,13 +2,16 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.StringJoiner;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 import javax.servlet.http.Part;
 
 @MultipartConfig
@@ -36,7 +39,7 @@ public class DoctorRegisterServlet extends HttpServlet {
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, name);
             ps.setString(2, password);
             ps.setString(3, email);
@@ -51,8 +54,10 @@ public class DoctorRegisterServlet extends HttpServlet {
 
             int rows = ps.executeUpdate();
             if (rows > 0) {
-                out.println("<h2>Doctor registered successfully.</h2>");
-                out.println("<a href='DoctorLogin.html'>Go to Doctor Login</a>");
+                HttpSession session = request.getSession();
+                session.setAttribute("doctorId", getGeneratedId(ps));
+                session.setAttribute("doctorName", name);
+                response.sendRedirect("doctor-dashboard");
             } else {
                 out.println("<h2>Doctor registration failed.</h2>");
             }
@@ -74,5 +79,11 @@ public class DoctorRegisterServlet extends HttpServlet {
 
     private String getSubmittedFileName(Part part) {
         return part == null ? "" : part.getSubmittedFileName();
+    }
+
+    private int getGeneratedId(PreparedStatement ps) throws SQLException {
+        try (ResultSet rs = ps.getGeneratedKeys()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
     }
 }

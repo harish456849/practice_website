@@ -2,13 +2,16 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.StringJoiner;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 import javax.servlet.http.Part;
 
 @MultipartConfig
@@ -36,7 +39,8 @@ public class PatientRegisterServlet extends HttpServlet {
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            DatabaseUtil.ensureDoctorIdColumn(con);
             ps.setString(1, name);
             ps.setString(2, password);
             ps.setString(3, email);
@@ -51,8 +55,10 @@ public class PatientRegisterServlet extends HttpServlet {
 
             int rows = ps.executeUpdate();
             if (rows > 0) {
-                out.println("<h2>Patient registered successfully.</h2>");
-                out.println("<a href='PatientLogin.html'>Go to Patient Login</a>");
+                HttpSession session = request.getSession();
+                session.setAttribute("patientId", getGeneratedId(ps));
+                session.setAttribute("patientName", name);
+                response.sendRedirect("patient-dashboard");
             } else {
                 out.println("<h2>Patient registration failed.</h2>");
             }
@@ -85,5 +91,11 @@ public class PatientRegisterServlet extends HttpServlet {
 
     private String getSubmittedFileName(Part part) {
         return part == null ? "" : part.getSubmittedFileName();
+    }
+
+    private int getGeneratedId(PreparedStatement ps) throws SQLException {
+        try (ResultSet rs = ps.getGeneratedKeys()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
     }
 }

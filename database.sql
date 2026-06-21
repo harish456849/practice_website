@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS patients (
     phone VARCHAR(20),
     dob DATE,
     appointment DATETIME,
+    doctor_id INT NULL,
     gender VARCHAR(10),
     disease VARCHAR(100),
     blood_group VARCHAR(5),
@@ -32,3 +33,6 @@ CREATE TABLE IF NOT EXISTS patients (
     certificate VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Run this if your patients table already exists without doctor_id:
+-- ALTER TABLE patients ADD COLUMN doctor_id INT NULL;

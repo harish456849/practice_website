@@ -8,6 +8,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
 public class DoctorLoginServlet extends HttpServlet {
     @Override
@@ -28,7 +29,10 @@ public class DoctorLoginServlet extends HttpServlet {
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    out.println("<h2>Welcome Doctor " + rs.getString("name") + "</h2>");
+                    HttpSession session = request.getSession();
+                    session.setAttribute("doctorId", rs.getInt("id"));
+                    session.setAttribute("doctorName", rs.getString("name"));
+                    response.sendRedirect("doctor-dashboard");
                 } else {
                     out.println("<h2>Invalid doctor email or password.</h2>");
                     out.println("<a href='DoctorLogin.html'>Try again</a>");
